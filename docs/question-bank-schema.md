@@ -1,6 +1,6 @@
 # Question Bank Schema
 
-`data/questions.json` is the data contract between question authors and the practice engine.
+The files listed in `BANK_PATHS` in `src/core.js` share the data contract between question authors and the practice engine. Test keys and question IDs must be unique across the combined banks.
 
 ## Top level
 
@@ -72,7 +72,7 @@ Keeping figures as external static assets avoids placing executable SVG markup i
 
 ## Validation
 
-`src/core.js` validates the bank before a test can start. Invalid banks fail closed and produce an actionable load error rather than beginning a partially defined test.
+`src/core.js` validates each source bank and the combined bank before a test can start; `npm run validate:bank` runs those same checks. Invalid banks fail closed and produce an actionable load error rather than beginning a partially defined test.
 
 Schema validation is structural, not a substitute for content review. Automated checks cannot determine whether a verbal analogy is genuinely unambiguous or whether a keyed arithmetic answer was reasoned correctly.
 

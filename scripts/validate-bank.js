@@ -1,10 +1,16 @@
 import { readFile } from 'node:fs/promises';
-import { validateBank } from '../src/core.js';
+import { BANK_PATHS, mergeBanks } from '../src/core.js';
 
 try {
-  const text = await readFile(new URL('../data/questions.json', import.meta.url), 'utf8');
-  const bank = JSON.parse(text);
-  const errors = validateBank(bank);
+  const sources = await Promise.all(BANK_PATHS.map(async path => {
+    try {
+      const text = await readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+      return { path, bank: JSON.parse(text) };
+    } catch (error) {
+      throw new Error(`${path}: ${error.message}`, { cause: error });
+    }
+  }));
+  const { bank, errors } = mergeBanks(sources);
   if (errors.length) {
     console.error(`Question bank validation failed with ${errors.length} error(s):`);
     for (const error of errors) console.error(`- ${error}`);

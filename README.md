@@ -29,13 +29,13 @@ Why not recommend `python -m http.server`? Python's MIME-type detection can inhe
 
 ## Current application layout
 
-The maintained application entry point is `index.html`. Browser code lives under `src/`, the maintained question bank is `data/questions.json`, and repository-owned visual question assets live under `assets/spatial/`.
+The maintained application entry point is `index.html`. Browser code lives under `src/`, the maintained question banks are `data/questions.json` and `data/fresh-test-3.json`, and repository-owned visual question assets live under `assets/spatial/`.
 
 The root-level `ccat-practice.html` and `questions.json` are retained as **legacy prototype artifacts** for project history. They are not the maintained application entry point or question bank and should not be used as the basis for new development. They may be removed in a future intentional cleanup after project history is preserved elsewhere.
 
 ## Question banks
 
-Practice sets live in `data/questions.json`. The schema is data-driven: a bank contains named tests, and each test contains metadata plus questions. The UI discovers available tests rather than hard-coding a particular number of tests.
+Practice sets live in the files listed by `BANK_PATHS` in `src/core.js`. The schema is data-driven: a bank contains named tests, and each test contains metadata plus questions. The UI discovers available tests rather than hard-coding a particular number of tests.
 
 Questions include an ID, category, difficulty, prompt, answer choices, correct answer, and explanation. Questions may also reference a constrained repository-owned SVG figure for visual-spatial practice. Explanations and correctness are not shown in the practice UI until a test is submitted or time expires.
 
@@ -54,7 +54,7 @@ npm test
 npm run validate:bank
 ```
 
-`npm test` exercises deterministic validation, scoring, diagnostic timing, time-formatting behavior, and spatial-figure schema constraints. `npm run validate:bank` loads the real question bank and rejects structural problems such as duplicate IDs, invalid answer indexes, missing explanations, unsupported schema versions, or invalid figure references.
+`npm test` exercises deterministic validation, scoring, diagnostic timing, time-formatting behavior, and spatial-figure schema constraints. `npm run validate:bank` loads every bank used by the browser and rejects structural problems such as duplicate test keys or question IDs across files, invalid answer indexes, missing explanations, unsupported schema versions, or invalid figure references.
 
 Structural validation does **not** prove that a question's keyed answer is intellectually correct. Question content should receive an independent second-pass solution review before release. Spatial questions should additionally be checked to ensure that exactly one candidate satisfies the requested transformation.
 

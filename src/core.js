@@ -1,3 +1,6 @@
+// Keep the browser loader and command-line validation on the same source list.
+export const BANK_PATHS = Object.freeze(['./data/questions.json', './data/fresh-test-3.json']);
+
 export function validateBank(bank) {
   const errors = [];
   if (!bank || typeof bank !== 'object' || Array.isArray(bank)) return ['Question bank must be an object.'];
@@ -35,6 +38,26 @@ export function validateBank(bank) {
   }
   if (Object.keys(bank.tests).length === 0) errors.push('At least one test is required.');
   return errors;
+}
+
+/** Validate each source before combining it and check IDs again across the result. */
+export function mergeBanks(sources) {
+  const tests = new Map();
+  const errors = [];
+  for (const { path, bank } of sources) {
+    const sourceErrors = validateBank(bank);
+    if (sourceErrors.length) {
+      errors.push(...sourceErrors.map(error => `${path}: ${error}`));
+      continue;
+    }
+    for (const [key, test] of Object.entries(bank.tests)) {
+      if (tests.has(key)) errors.push(`${path}: Duplicate test key across question-bank files: ${key}.`);
+      else tests.set(key, test);
+    }
+  }
+  const bank = { schemaVersion: 1, tests: Object.fromEntries(tests) };
+  if (errors.length === 0) errors.push(...validateBank(bank));
+  return { bank, errors };
 }
 
 export function scoreTest(test, answers) {
