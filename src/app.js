@@ -1,4 +1,4 @@
-import { buildDiagnostics, formatDuration, validateBank } from './core.js';
+import { buildDiagnostics, formatDuration, loadQuestionBank } from './core.js';
 
 const $ = id => document.getElementById(id);
 const ui = {
@@ -9,7 +9,6 @@ const ui = {
   composition: $('composition-report'), insights: $('performance-insights')
 };
 
-const BANK_PATHS = ['./data/questions.json', './data/fresh-test-3.json'];
 let bank = null;
 let activeTest = null;
 let answers = [];
@@ -24,22 +23,11 @@ function setStatus(message, isError = false) { ui.status.textContent = message; 
 
 async function loadBank() {
   try {
-    const banks = await Promise.all(BANK_PATHS.map(async path => {
+    bank = await loadQuestionBank(async path => {
       const response = await fetch(path, { cache: 'no-store' });
       if (!response.ok) throw new Error(`Question bank request for ${path} failed with HTTP ${response.status}.`);
       return response.json();
-    }));
-    const candidate = { schemaVersion: 1, tests: {} };
-    for (const source of banks) {
-      if (source.schemaVersion !== 1) throw new Error('All question-bank files must use schemaVersion 1.');
-      for (const [key, test] of Object.entries(source.tests ?? {})) {
-        if (candidate.tests[key]) throw new Error(`Duplicate test key across question-bank files: ${key}.`);
-        candidate.tests[key] = test;
-      }
-    }
-    const errors = validateBank(candidate);
-    if (errors.length) throw new Error(`Invalid question bank: ${errors.join(' ')}`);
-    bank = candidate;
+    });
     ui.select.replaceChildren(...Object.entries(bank.tests).map(([key, test]) => {
       const option = document.createElement('option'); option.value = key; option.textContent = `${test.title} — ${test.questions.length} questions`; return option;
     }));

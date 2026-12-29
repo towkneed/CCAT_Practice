@@ -1,10 +1,28 @@
-export function validateBank(bank) {
+export const BANK_PATHS = ['./data/questions.json', './data/fresh-test-3.json'];
+
+/** Read and validate the same published sets in the browser and the CLI. */
+export async function loadQuestionBank(readBank) {
+  const banks = await Promise.all(BANK_PATHS.map(path => readBank(path)));
+  const tests = Object.create(null);
+  const ids = new Set();
+  for (const [index, bank] of banks.entries()) {
+    const errors = validateBank(bank, ids);
+    if (errors.length) throw new Error(`Invalid question bank ${BANK_PATHS[index]}: ${errors.join(' ')}`);
+    for (const [key, test] of Object.entries(bank.tests)) {
+      if (Object.hasOwn(tests, key)) throw new Error(`Duplicate test key across question-bank files: ${key}.`);
+      tests[key] = test;
+    }
+  }
+  return { schemaVersion: 1, tests };
+}
+
+/** Validate one bank, optionally tracking question IDs across files. */
+export function validateBank(bank, ids = new Set()) {
   const errors = [];
   if (!bank || typeof bank !== 'object' || Array.isArray(bank)) return ['Question bank must be an object.'];
   if (bank.schemaVersion !== 1) errors.push('schemaVersion must be 1.');
   if (!bank.tests || typeof bank.tests !== 'object' || Array.isArray(bank.tests)) return [...errors, 'tests must be an object.'];
 
-  const ids = new Set();
   for (const [testKey, test] of Object.entries(bank.tests)) {
     if (!test || typeof test !== 'object') { errors.push(`${testKey}: test must be an object.`); continue; }
     if (typeof test.title !== 'string' || !test.title.trim()) errors.push(`${testKey}: title is required.`);

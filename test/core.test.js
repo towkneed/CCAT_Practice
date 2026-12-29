@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDiagnostics, formatDuration, scoreTest, validateBank } from '../src/core.js';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { BANK_PATHS, buildDiagnostics, formatDuration, loadQuestionBank, scoreTest, validateBank } from '../src/core.js';
 
 function validBank() {
   return {
@@ -16,6 +19,23 @@ function validBank() {
     }
   };
 }
+
+test('the validator counts practice sets from all published banks', () => {
+  const tests = BANK_PATHS.flatMap(path => {
+    const bank = JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+    return Object.values(bank.tests);
+  });
+  const count = tests.reduce((total, item) => total + item.questions.length, 0);
+  const script = fileURLToPath(new URL('../scripts/validate-bank.js', import.meta.url));
+  const output = execFileSync(process.execPath, [script], { encoding: 'utf8' });
+  assert.ok(output.includes(`${tests.length} test(s), ${count} question(s)`), output);
+});
+
+test('the bank loader rejects duplicate question IDs across files', async () => {
+  await assert.rejects(loadQuestionBank(path => ({
+    schemaVersion: 1, tests: { [path]: validBank().tests.sample }
+  })), /duplicate question id q1/);
+});
 
 test('validateBank accepts a structurally valid bank', () => {
   assert.deepEqual(validateBank(validBank()), []);

@@ -1,6 +1,6 @@
 # Question Bank Schema
 
-`data/questions.json` is the data contract between question authors and the practice engine.
+Each file in `BANK_PATHS` in `src/core.js` follows this schema. Test keys and question IDs must be unique across all files.
 
 ## Top level
 
